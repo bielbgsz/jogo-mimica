@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mímica</title>
+<meta name="claude:search" content="Jogo de mímica para festas: cadastre duplas, escolha o número de rodadas e sorteie palavras de objetos, animais e profissões para representar. Tem cronômetro, placar e ranking final. Parecido com o jogo Imagem e Ação.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff7e6;--ink:#2a1f3d;--card:#ffffff;--a:#ff5a36;--b:#2b59ff;--ok:#1f9d55;--no:#c0392b;--line:#e8dcc0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1630;--ink:#fff3dc;--card:#2b2145;--line:#43375f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:20px 16px 40px}
+h1{font-size:2.4rem;margin:8px 0 4px;letter-spacing:-1px}
+h2{margin:0 0 12px}
+p{line-height:1.5}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+input,select{width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 18px;background:var(--a);color:#fff;cursor:pointer;width:100%;margin-top:10px}
+button.sec{background:var(--b)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.ok{background:var(--ok)}button.no{background:var(--no)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.row{display:flex;gap:8px}.row button{margin-top:0}
+.team{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.team:last-child{border:0}
+.x{background:none;color:var(--no);width:auto;margin:0;padding:6px 10px;font-size:1.2rem}
+.cat{display:inline-block;background:var(--b);color:#fff;border-radius:99px;padding:6px 14px;font-weight:700}
+.word{font-size:2.4rem;font-weight:800;text-align:center;margin:22px 0;overflow-wrap:anywhere}
+.timer{font-size:3.4rem;font-weight:800;text-align:center}
+.timer.low{color:var(--no)}
+.center{text-align:center}
+.muted{opacity:.7;font-size:.95rem}
+.score{display:flex;justify-content:space-between;padding:8px 0;font-size:1.1rem}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🎭 Mímica</h1>
+
+<!-- CONFIGURAÇÃO -->
+<section id="setup">
+  <div class="card">
+    <h2>Duplas</h2>
+    <div class="row">
+      <input id="nome" placeholder="Ex.: Ana e João" maxlength="30">
+      <button id="add" style="width:auto">Adicionar</button>
+    </div>
+    <div id="lista"></div>
+    <p class="muted" id="vazio">Adicione pelo menos 2 duplas.</p>
+  </div>
+  <div class="card">
+    <h2>Rodadas</h2>
+    <p class="muted" style="margin-top:0">Cada rodada, todas as duplas jogam uma vez.</p>
+    <select id="rodadas">
+      <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>8</option><option>10</option>
+    </select>
+    <h2 style="margin-top:16px">Tempo por vez</h2>
+    <select id="tempo">
+      <option value="30">30 segundos</option><option value="60" selected>60 segundos</option><option value="90">90 segundos</option>
+    </select>
+  </div>
+  <button id="start">Começar jogo</button>
+</section>
+
+<!-- VEZ DA DUPLA -->
+<section id="turn" class="hidden">
+  <div class="card center">
+    <p class="muted" id="info"></p>
+    <h2 id="quem"></h2>
+    <p>Cada dupla faz uma mímica por rodada: um faz, o outro adivinha. Acertou, ganha 1 ponto. Sem falar e sem apontar objetos!</p>
+    <button id="go">Estamos prontos</button>
+  </div>
+  <div class="center muted" id="placarMini"></div>
+</section>
+
+<!-- JOGANDO -->
+<section id="play" class="hidden">
+  <div class="card">
+    <div class="timer" id="timer">60</div>
+    <div class="center"><span class="cat" id="cat"></span></div>
+    <div class="word" id="word"></div>
+    <div class="row">
+      <button class="ok" id="acertou">✔ Acertou</button>
+      <button class="no" id="errou">✘ Não acertou</button>
+    </div>
+  </div>
+</section>
+
+<!-- FIM DA VEZ -->
+<section id="after" class="hidden">
+  <div class="card center">
+    <h2 id="afterTitle"></h2>
+    <p id="afterTxt"></p>
+    <button id="next">Continuar</button>
+  </div>
+</section>
+
+<!-- RESULTADO -->
+<section id="end" class="hidden">
+  <div class="card center">
+    <h2>Fim de jogo! 🏆</h2>
+    <p id="vencedor" style="font-size:1.3rem;font-weight:700"></p>
+  </div>
+  <div class="card" id="ranking"></div>
+  <button id="again">Jogar de novo</button>
+  <button class="ghost" id="reset">Mudar duplas e rodadas</button>
+</section>
+</main>
+
+<script>
+const PALAVRAS = {
+  "Objeto": ["Guarda-chuva","Escova de dentes","Martelo","Telefone","Violão","Óculos","Chuveiro","Bicicleta","Aspirador de pó","Tesoura","Secador de cabelo","Câmera fotográfica","Pipa","Furadeira","Ferro de passar","Skate","Relógio","Mala de viagem","Liquidificador","Sanfona","Raquete de tênis","Pandeiro","Binóculos","Pente","Chave de fenda"],
+  "Animal": ["Cachorro","Gato","Macaco","Elefante","Cobra","Girafa","Pinguim","Cavalo","Galinha","Caranguejo","Canguru","Leão","Tartaruga","Pato","Coelho","Morcego","Polvo","Sapo","Urso","Borboleta","Tubarão","Cobra cascavel","Papagaio","Preguiça","Gorila"],
+  "Pessoa": ["Palhaço","Dentista","Cabeleireiro","Jogador de futebol","Pedreiro","Cantor","Bailarina","Cozinheiro","Policial","Médico","Motorista","Bombeiro","Mágico","Garçom","Pescador","Professor","Astronauta","Fotógrafo","Lutador","Soldado","Pintor","Mecânico","Salva-vidas","Jardineiro","Dançarino de forró"],
+  "Ação": ["Escovar os dentes","Tomar banho","Pescar","Surfar","Fazer bolo","Jogar boliche","Tocar bateria","Pular corda","Lavar louça","Andar de montanha-russa","Cortar cebola","Dirigir","Nadar","Dormir","Comer macarrão","Esquiar","Plantar uma árvore","Dar um beijo","Jogar vôlei","Pintar a parede"]
+};
+const $ = id => document.getElementById(id);
+const show = id => ["setup","turn","play","after","end"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+let duplas = [], pool = [], g = {};
+
+function renderLista(){
+  $("lista").innerHTML = "";
+  duplas.forEach((d,i)=>{
+    const el = document.createElement("div"); el.className = "team";
+    const sp = document.createElement("span"); sp.textContent = d;
+    const b = document.createElement("button"); b.className = "x"; b.textContent = "✕"; b.setAttribute("aria-label","Remover "+d);
+    b.onclick = ()=>{duplas.splice(i,1);renderLista()};
+    el.append(sp,b); $("lista").append(el);
+  });
+  $("vazio").classList.toggle("hidden", duplas.length >= 2);
+}
+function addDupla(){
+  const n = $("nome").value.trim();
+  if(!n) return;
+  duplas.push(n); $("nome").value = ""; renderLista(); $("nome").focus();
+}
+$("add").onclick = addDupla;
+$("nome").addEventListener("keydown", e => { if(e.key === "Enter") addDupla(); });
+
+function novaPalavra(){
+  if(!pool.length){
+    Object.entries(PALAVRAS).forEach(([c,l])=>l.forEach(w=>pool.push({c,w})));
+    for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  }
+  return pool.pop();
+}
+
+$("start").onclick = ()=>{
+  if(duplas.length < 2){ $("vazio").scrollIntoView({behavior:"smooth"}); $("vazio").style.color = "var(--no)"; return; }
+  g = {rodada:1, total:+$("rodadas").value, i:0, tempo:+$("tempo").value, pontos:duplas.map(()=>0), atual:0};
+  pool = []; vezDaDupla();
+};
+
+function vezDaDupla(){
+  $("info").textContent = `Rodada ${g.rodada} de ${g.total}`;
+  $("quem").textContent = "Vez de: " + duplas[g.i];
+  $("placarMini").textContent = duplas.map((d,i)=>`${d}: ${g.pontos[i]}`).join("  |  ");
+  show("turn");
+}
+
+let iv;
+$("go").onclick = ()=>{
+  g.t = g.tempo; sorteia(); atualizaTimer(); show("play");
+  clearInterval(iv);
+  iv = setInterval(()=>{ g.t--; atualizaTimer(); if(g.t <= 0){ clearInterval(iv); fimDaVez(false,true); } },1000);
+};
+function sorteia(){ g.p = novaPalavra(); $("cat").textContent = g.p.c; $("word").textContent = g.p.w; }
+function atualizaTimer(){ $("timer").textContent = g.t; $("timer").classList.toggle("low", g.t <= 10); }
+$("acertou").onclick = ()=>{ clearInterval(iv); fimDaVez(true); };
+$("errou").onclick = ()=>{ clearInterval(iv); fimDaVez(false); };
+
+function fimDaVez(acertou, tempo){
+  if(acertou) g.pontos[g.i]++;
+  $("afterTitle").textContent = acertou ? "Acertou! 🎉" : (tempo ? "Tempo esgotado!" : "Não foi dessa vez");
+  $("afterTxt").textContent = acertou ? `${duplas[g.i]} ganhou 1 ponto.` : `${duplas[g.i]} não pontuou. A palavra era: ${g.p.w}.`;
+  show("after");
+}
+$("next").onclick = ()=>{
+  g.i++;
+  if(g.i >= duplas.length){ g.i = 0; g.rodada++; }
+  if(g.rodada > g.total) return fim();
+  vezDaDupla();
+};
+
+function fim(){
+  const rank = duplas.map((d,i)=>({d,p:g.pontos[i]})).sort((a,b)=>b.p-a.p);
+  const topo = rank.filter(r=>r.p === rank[0].p);
+  $("vencedor").textContent = topo.length > 1 ? "Empate: " + topo.map(r=>r.d).join(" e ") : rank[0].d + " venceu!";
+  $("ranking").innerHTML = "<h2>Ranking final</h2>";
+  const medalhas = ["🥇","🥈","🥉"];
+  rank.forEach((r,i)=>{
+    const l = document.createElement("div"); l.className = "score";
+    const a = document.createElement("span"); a.textContent = `${medalhas[i] || (i+1)+"º"} ${r.d}`;
+    const b = document.createElement("strong"); b.textContent = r.p + " pts";
+    l.append(a,b); $("ranking").append(l);
+  });
+  show("end");
+}
+$("again").onclick = ()=>{ g = {rodada:1,total:g.total,i:0,tempo:g.tempo,pontos:duplas.map(()=>0)}; pool = []; vezDaDupla(); };
+$("reset").onclick = ()=>{ show("setup"); };
+renderLista();
+</script>
+</body>
+</html>
